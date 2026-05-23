@@ -1,0 +1,60 @@
+[Unit]
+Description=RabbitMQ Server
+After=network-online.target
+
+[Container]
+Image=docker.io/library/rabbitmq:3-management
+ContainerName=rabbitmq
+Network=host
+
+# Security Options
+User=999
+ReadOnly=true
+NoNewPrivileges=true
+DropCapability=all
+
+# Health Check Configuration
+# Checks if the Erlang VM is running and the node is responding
+HealthCmd=rabbitmq-diagnostics -q ping || exit 1
+
+# How often to run the check
+HealthInterval=60s
+
+# How many consecutive failures are needed to mark the container as 'unhealthy'
+HealthRetries=3
+
+# Maximum time allowed for a single health check command to complete
+HealthTimeout=10s
+
+# Grace period after container start before health checks begin
+# RabbitMQ can take a moment to initialize, especially when forming a cluster
+HealthStartPeriod=45s
+
+# Ephemeral mounts for ReadOnly filesystem
+Tmpfs=/tmp:size=50M
+Tmpfs=/run:size=50M
+Tmpfs=/var/log/rabbitmq:size=50M
+
+# Persistent Data
+Volume=/data/rabbitmq:/var/lib/rabbitmq:Z
+
+# Configuration Mounts
+Volume=/etc/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro,Z
+Volume=/etc/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro,Z
+
+# TLS stuff
+Volume=/etc/rabbitmq/server.crt:/etc/rabbitmq/server.crt:ro,Z
+Volume=/etc/rabbitmq/server.key:/etc/rabbitmq/server.key:ro,Z
+
+# Environment variables
+EnvironmentFile=/etc/rabbitmq/rabbitmq.env
+
+# bump fds
+Ulimit=nofile=131072:131072
+
+[Service]
+Restart=always
+TimeoutStartSec=60
+
+[Install]
+WantedBy=default.target
