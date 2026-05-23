@@ -52,8 +52,16 @@ Populate `/etc/hosts` with entries for your cluster:
 
 **1. Core Configuration & TCP Tuning**
 
-Included rabbitmq.conf will boost performance, turn on tls and has optional automatic clustering configuration.
+Included rabbitmq.conf will boost performance, turn on tls and has optional automatic clustering configuration. Streams stuff is there too.
 
 **2. Enabled plugins **
 
+Turns on the plugins I like
 
+**3. Podman Quadlet Unit**
+
+Install the quadlet unit file and run `systemctl reload`.
+
+## Step 4: Start
+
+Run `systemctl start rabbitmq` and the container will start. Logs are available in journalctl.
