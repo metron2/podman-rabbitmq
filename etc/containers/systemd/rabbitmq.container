@@ -31,9 +31,9 @@ HealthTimeout=10s
 HealthStartPeriod=45s
 
 # Ephemeral mounts for ReadOnly filesystem
-Tmpfs=/tmp:size=50M
-Tmpfs=/run:size=50M
-Tmpfs=/var/log/rabbitmq:size=50M
+Tmpfs=/tmp
+Tmpfs=/run
+Tmpfs=/var/log/rabbitmq
 
 # Persistent Data
 Volume=/data/rabbitmq:/var/lib/rabbitmq:Z
