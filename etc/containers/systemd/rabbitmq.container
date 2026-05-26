@@ -12,6 +12,7 @@ User=999
 ReadOnly=true
 NoNewPrivileges=true
 DropCapability=all
+AddCapability=NET_BIND_SERVICE
 
 # Health Check Configuration
 # Checks if the Erlang VM is running and the node is responding
