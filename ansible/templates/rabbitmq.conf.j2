@@ -35,5 +35,6 @@ distribution.listener.socket_opts.recbuf = 196608
 
 # Stream TLS Configuration
 stream.listeners.ssl.default = 5551
+stream.advertised_tls_host = {{ ansible_fqdn }}
 stream.ssl_options.certfile   = /etc/rabbitmq/server.crt
 stream.ssl_options.keyfile    = /etc/rabbitmq/server.key

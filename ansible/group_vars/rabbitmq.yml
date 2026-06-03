@@ -12,5 +12,8 @@ rabbitmq_cluster_nodes:
   - rabbit@node1
   - rabbit@node2
 
+# Set to true to ensure cluster nodes are present in /etc/hosts
+rabbitmq_manage_etc_hosts: true
+
 # Set to true to manage firewalld rules
 rabbitmq_open_firewall: false

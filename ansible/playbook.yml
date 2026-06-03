@@ -30,6 +30,7 @@
         owner: root
         group: root
         mode: "0644"
+        force: false
       notify: reload sysctl
 
     - name: Install tuned
@@ -40,6 +41,15 @@
     - name: Set tuned profile to network-throughput
       command: tuned-adm profile network-throughput
       changed_when: false
+
+    - name: Ensure cluster nodes exist in /etc/hosts
+      lineinfile:
+        path: /etc/hosts
+        regexp: '^[[:space:]]*{{ hostvars[item].ansible_host | default(item) | regex_escape() }}[[:space:]]+{{ item }}([[:space:]]|$)'
+        line: "{{ hostvars[item].ansible_host | default(item) }} {{ item }}"
+        state: present
+      loop: "{{ groups['rabbitmq'] | default([]) }}"
+      when: rabbitmq_manage_etc_hosts | default(true)
 
     # --- Directories ---
     - name: Create RabbitMQ config directory
@@ -65,6 +75,7 @@
         owner: "{{ rabbitmq_container_uid }}"
         group: "{{ rabbitmq_container_uid }}"
         mode: "0400"
+        force: false
 
     - name: Create quadlet directory
       file:
@@ -84,6 +95,24 @@
         mode: "0644"
       notify: restart rabbitmq container
 
+    - name: Deploy RabbitMQ key
+      copy:
+        src: files/server.key
+        dest: "{{ rabbitmq_config_dir }}/server.key"
+        owner: root
+        group: root
+        mode: "0600"
+      notify: restart rabbitmq container
+
+    - name: Deploy RabbitMQ cert
+      copy:
+        src: files/server.crt
+        dest: "{{ rabbitmq_config_dir }}/server.crt"
+        owner: root
+        group: root
+        mode: "0600"
+      notify: restart rabbitmq container
+
     - name: Deploy enabled plugins
       copy:
         src: files/enabled_plugins
@@ -91,6 +120,7 @@
         owner: root
         group: root
         mode: "0644"
+        force: false
       notify: restart rabbitmq container
 
     - name: Deploy RabbitMQ environment file
