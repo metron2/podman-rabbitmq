@@ -1,0 +1,39 @@
+default_vhost = /
+default_user = {{ rabbitmq_default_user }}
+default_pass = {{ rabbitmq_default_pass }}
+
+# 'Automatic' Clustering Config
+cluster_formation.peer_discovery_backend = rabbit_peer_discovery_classic_config
+{% for node in rabbitmq_cluster_nodes %}
+cluster_formation.classic_config.nodes.{{ loop.index }} = {{ node }}
+{% endfor %}
+
+# AMQP TLS Configuration
+listeners.ssl.default = 5671
+ssl_options.certfile   = /etc/rabbitmq/server.crt
+ssl_options.keyfile    = /etc/rabbitmq/server.key
+
+
+# Management UI TLS Configuration
+management.listener.ssl = true
+management.listener.ssl.port = 443
+management.listener.ssl_opts.certfile   = /etc/rabbitmq/server.crt
+management.listener.ssl_opts.keyfile    = /etc/rabbitmq/server.key
+
+# --- High Throughput TCP/Socket Optimizations ---
+tcp_listen_options.nodelay = true
+tcp_listen_options.backlog = 8192
+tcp_listen_options.sndbuf = 196608
+tcp_listen_options.recbuf = 196608
+tcp_listen_options.keepalive = true
+
+# Optimize Erlang distribution (inter-node cluster communication) buffers
+distribution.listener.socket_opts.nodelay = true
+distribution.listener.socket_opts.keepalive = true
+distribution.listener.socket_opts.sndbuf = 196608
+distribution.listener.socket_opts.recbuf = 196608
+
+# Stream TLS Configuration
+stream.listeners.ssl.default = 5551
+stream.ssl_options.certfile   = /etc/rabbitmq/server.crt
+stream.ssl_options.keyfile    = /etc/rabbitmq/server.key

@@ -1,0 +1,16 @@
+---
+# Container image - change this to update RabbitMQ
+rabbitmq_image: "docker.io/library/rabbitmq:3-management"
+
+# Credentials (override in vault or host_vars for production)
+rabbitmq_default_user: admin
+rabbitmq_default_pass: admin_password
+rabbitmq_erlang_cookie: "CHANGEME"
+
+# Cluster nodes
+rabbitmq_cluster_nodes:
+  - rabbit@node1
+  - rabbit@node2
+
+# Set to true to manage firewalld rules
+rabbitmq_open_firewall: false

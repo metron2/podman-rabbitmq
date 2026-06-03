@@ -1,0 +1,147 @@
+---
+- name: Deploy RabbitMQ via Podman Quadlet
+  hosts: rabbitmq
+  become: true
+  vars:
+    rabbitmq_image: "docker.io/library/rabbitmq:3-management"
+    rabbitmq_data_dir: /data/rabbitmq
+    rabbitmq_config_dir: /etc/rabbitmq
+    rabbitmq_container_uid: 999
+    rabbitmq_erlang_cookie: "CHANGEME"
+    rabbitmq_default_user: admin
+    rabbitmq_default_pass: admin_password
+    rabbitmq_cluster_nodes:
+      - rabbit@node1
+      - rabbit@node2
+    rabbitmq_firewall_ports:
+      - 5671/tcp    # AMQP TLS
+      - 443/tcp     # Management UI HTTPS
+      - 5551/tcp    # Stream TLS
+      - 15692/tcp   # Prometheus
+      - 4369/tcp    # EPMD
+      - 25672/tcp   # Erlang Distribution
+
+  tasks:
+    # --- Host System Tuning ---
+    - name: Deploy sysctl tuning for RabbitMQ
+      copy:
+        src: files/80-network-tune.conf
+        dest: /etc/sysctl.d/80-network-tune.conf
+        owner: root
+        group: root
+        mode: "0644"
+      notify: reload sysctl
+
+    - name: Install tuned
+      package:
+        name: tuned
+        state: present
+
+    - name: Set tuned profile to network-throughput
+      command: tuned-adm profile network-throughput
+      changed_when: false
+
+    # --- Directories ---
+    - name: Create RabbitMQ config directory
+      file:
+        path: "{{ rabbitmq_config_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Create RabbitMQ data directory
+      file:
+        path: "{{ rabbitmq_data_dir }}"
+        state: directory
+        owner: "{{ rabbitmq_container_uid }}"
+        group: "{{ rabbitmq_container_uid }}"
+        mode: "0755"
+
+    - name: Create Erlang cookie
+      copy:
+        content: "{{ rabbitmq_erlang_cookie }}"
+        dest: "{{ rabbitmq_data_dir }}/.erlang.cookie"
+        owner: "{{ rabbitmq_container_uid }}"
+        group: "{{ rabbitmq_container_uid }}"
+        mode: "0400"
+
+    - name: Create quadlet directory
+      file:
+        path: /etc/containers/systemd
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    # --- Configuration Files ---
+    - name: Deploy RabbitMQ configuration
+      template:
+        src: templates/rabbitmq.conf.j2
+        dest: "{{ rabbitmq_config_dir }}/rabbitmq.conf"
+        owner: root
+        group: root
+        mode: "0644"
+      notify: restart rabbitmq container
+
+    - name: Deploy enabled plugins
+      copy:
+        src: files/enabled_plugins
+        dest: "{{ rabbitmq_config_dir }}/enabled_plugins"
+        owner: root
+        group: root
+        mode: "0644"
+      notify: restart rabbitmq container
+
+    - name: Deploy RabbitMQ environment file
+      template:
+        src: templates/rabbitmq.env.j2
+        dest: "{{ rabbitmq_config_dir }}/rabbitmq.env"
+        owner: root
+        group: root
+        mode: "0600"
+      notify: restart rabbitmq container
+
+    # --- Quadlet Unit ---
+    - name: Deploy RabbitMQ Quadlet container unit
+      template:
+        src: templates/rabbitmq.container.j2
+        dest: /etc/containers/systemd/rabbitmq.container
+        owner: root
+        group: root
+        mode: "0644"
+      notify: restart rabbitmq container
+
+    # --- Firewall ---
+    - name: Open RabbitMQ firewall ports
+      firewalld:
+        port: "{{ item }}"
+        permanent: true
+        immediate: true
+        state: enabled
+      loop: "{{ rabbitmq_firewall_ports }}"
+      when: rabbitmq_open_firewall | default(false)
+
+  handlers:
+    - name: reload sysctl
+      command: sysctl --system
+
+    # Quadlet requires stop -> daemon-reload -> start (not just restart)
+    - name: stop rabbitmq container
+      systemd:
+        name: rabbitmq
+        state: stopped
+      failed_when: false
+      listen: restart rabbitmq container
+
+    - name: daemon-reload for quadlet
+      systemd:
+        daemon_reload: true
+      listen: restart rabbitmq container
+
+    - name: start rabbitmq container
+      systemd:
+        name: rabbitmq
+        state: started
+        enabled: true
+      listen: restart rabbitmq container

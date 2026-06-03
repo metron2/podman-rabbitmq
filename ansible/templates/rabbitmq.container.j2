@@ -1,0 +1,51 @@
+[Unit]
+Description=RabbitMQ Server
+After=network-online.target
+
+[Container]
+Image={{ rabbitmq_image }}
+ContainerName=rabbitmq
+Network=host
+
+# Security Options
+User={{ rabbitmq_container_uid }}
+ReadOnly=true
+NoNewPrivileges=true
+DropCapability=all
+AddCapability=NET_BIND_SERVICE
+
+# Health Check Configuration
+HealthCmd=rabbitmq-diagnostics -q ping || exit 1
+HealthInterval=60s
+HealthRetries=3
+HealthTimeout=10s
+HealthStartPeriod=45s
+
+# Ephemeral mounts for ReadOnly filesystem
+Tmpfs=/tmp
+Tmpfs=/run
+Tmpfs=/var/log/rabbitmq
+
+# Persistent Data
+Volume={{ rabbitmq_data_dir }}:/var/lib/rabbitmq:Z
+
+# Configuration Mounts
+Volume={{ rabbitmq_config_dir }}/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro,Z
+Volume={{ rabbitmq_config_dir }}/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro,Z
+
+# TLS stuff
+Volume={{ rabbitmq_config_dir }}/server.crt:/etc/rabbitmq/server.crt:ro,Z
+Volume={{ rabbitmq_config_dir }}/server.key:/etc/rabbitmq/server.key:ro,Z
+
+# Environment variables
+EnvironmentFile={{ rabbitmq_config_dir }}/rabbitmq.env
+
+# bump fds
+Ulimit=nofile=131072:131072
+
+[Service]
+Restart=always
+TimeoutStartSec=60
+
+[Install]
+WantedBy=default.target

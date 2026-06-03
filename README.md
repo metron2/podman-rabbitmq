@@ -37,7 +37,7 @@ net.ipv4.tcp_max_syn_backlog = 8192
 ```
 Apply the changes: `sudo sysctl -p /etc/sysctl.d/99-rabbitmq-tcp.conf`
 
-**2. Install `tuned` and change the profile to network-throughput.**
+**2. Install `tuned` and change the profile to network-throughput. Install podman. **
 Run `tuned-adm profile network-throughput`.
 
 ## Step 2: Add hosts entries for cluster nodes

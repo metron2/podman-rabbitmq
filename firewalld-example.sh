@@ -7,7 +7,7 @@ echo "Opening RabbitMQ ports in firewalld for all addresses..."
 sudo firewall-cmd --permanent --zone=public --add-port=5671/tcp
 
 # Management UI over HTTPS
-sudo firewall-cmd --permanent --zone=public --add-port=15671/tcp
+sudo firewall-cmd --permanent --zone=public --add-port=443/tcp
 
 # Stream plugin over TLS
 sudo firewall-cmd --permanent --zone=public --add-port=5551/tcp
